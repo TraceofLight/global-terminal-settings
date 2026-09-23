@@ -11,7 +11,7 @@ This document defines the Windows baseline produced by the `terminal-bootstrap` 
 - Editor: `Neovim + LazyVim`
 - Font: `Monoplex KR Wide Nerd`
 - Theme: `Catppuccin Mocha`
-- Background style: `window_background_opacity = 0.8` + `win32_system_backdrop = "Acrylic"`
+- Background style: `window_background_opacity = 0.8` + `win32_system_backdrop = "Acrylic"` on Windows 11 22H2+ (build 22621); older builds such as Windows 10 use `"Disable"` because WezTerm falls back to the accent-policy blur there, which lags during window drag and resize
 
 ## Entry Point
 

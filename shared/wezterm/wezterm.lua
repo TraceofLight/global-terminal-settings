@@ -83,6 +83,24 @@ local function save_clipboard_image_path()
   return nil
 end
 
+local function windows_build_number()
+  if wezterm.GLOBAL.windows_build_number == nil then
+    local build = 0
+    local ok, success, stdout = pcall(wezterm.run_child_process, {
+      "reg.exe",
+      "query",
+      "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+      "/v",
+      "CurrentBuildNumber",
+    })
+    if ok and success and stdout then
+      build = tonumber(stdout:match("CurrentBuildNumber%s+REG_SZ%s+(%d+)")) or 0
+    end
+    wezterm.GLOBAL.windows_build_number = build
+  end
+  return wezterm.GLOBAL.windows_build_number
+end
+
 local function agent_clipboard_paste(window, pane)
   if not is_agent_pane(pane) then
     window:perform_action(act.SendKey({ key = "v", mods = "CTRL" }), pane)
@@ -158,7 +176,15 @@ if wezterm.target_triple:find("windows") then
     os.getenv("LOCALAPPDATA") and (os.getenv("LOCALAPPDATA"):gsub("\\", "/") .. "/Programs/nu/bin/nu.exe") or nil,
     os.getenv("ProgramFiles") and (os.getenv("ProgramFiles"):gsub("\\", "/") .. "/nu/bin/nu.exe") or nil,
   }
-  config.win32_system_backdrop = "Acrylic"
+  -- Windows 11 22H2+ (build 22621) applies Acrylic through the DWM system
+  -- backdrop API. Older builds, including Windows 10, fall back to the
+  -- undocumented accent-policy blur, which makes window drag and resize lag
+  -- badly, so keep plain window opacity there instead.
+  if windows_build_number() >= 22621 then
+    config.win32_system_backdrop = "Acrylic"
+  else
+    config.win32_system_backdrop = "Disable"
+  end
   config.set_environment_variables = {
     HOME = windows_home,
     XDG_CONFIG_HOME = windows_home .. "/.config",
